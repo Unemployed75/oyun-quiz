@@ -1279,7 +1279,8 @@ function onRound(){
     const L = r.listen * 1000, el = now() - r.startAt;
     // son 5 sn: oyunun türü ekranda çıkar (hızlı turda yok)
     if(r.genre && !r.fast && el >= 0 && L - el <= 5000){ $('genreTag').textContent = 'Tür: ' + r.genre; $('genreTag').classList.remove('hidden'); }
-    if(r.mode === 'cover' && r.cover){
+    const wK = R.wheel && R.wheel.n === r.n && R.wheel.res === 'kapak' && R.wheel.who !== pid; // gizli kapak: sadece sondaki oyuncu görür
+    if(r.mode === 'cover' && r.cover && !wK){
       const showAt = Math.min(8000, L * 0.27), shown = el >= showAt, ci = $('coverImg');
       const last = !r.fast && L - el <= Math.min(2000, L * 0.15); // son 2 sn: kapak rahatça tanınır hale gelir
       const q = Math.min(1, Math.max(0, (el - showAt) / Math.max(1, L - showAt - 1500)));
@@ -1326,18 +1327,18 @@ function sendText(){
 // Joker: şıklı modda yanlış şıkların çoğunu (12 şıkta 8'ini) eler, şıksız modda harf ipucu verir; o turun puanı yarıya iner
 let jokUsedN = -1;
 // Lanet çarkı: oyunun yarısında sondaki oyuncu için döner. Dans eden şıklar: çift puanlı turlarda liderin şıkları yer değiştirir
-const WHEEL = [['sincap','Sincap modu','#e8505b'],['dans','Dans eden şıklar','#3b82d6'],['casus','Casus','#7b61ff'],['ayna','Ayna turu','#1fa376'],['puan','+1000 puan','#d98f12'],['joker','+2 joker','#c94bb5']];
+const WHEEL = [['sincap','Sincap modu','#e8505b'],['dans','Dans eden şıklar','#3b82d6'],['casus','Casus','#7b61ff'],['ayna','Ayna turu','#1fa376'],['puan','+1000 puan','#d98f12'],['joker','+2 joker','#c94bb5'],['kapak','Gizli kapak','#2a9d8f'],['cift','2 tur çift puan','#5b6ee1']];
 let wheelSeenT = 0, danceT = null, spyRef = null;
-function wheelText(w){ const L = w.leadName, W = w.whoName; return { sincap:'Lider ' + L + ' bu tur şarkıyı sincap sesiyle (1.5x hızlı) duyacak!', dans:'Lider ' + L + ' için bu tur şıklar dans edecek!', casus:W + ' bu tur liderin (' + L + ') cevabını canlı görecek!', ayna:'Ayna turu: bu tur ' + L + ' ne kazanırsa ' + W + ' alacak!', puan:W + ' +1000 puan kazandı!', joker:W + ' +2 joker kazandı!' }[w.res] || ''; }
+function wheelText(w){ const L = w.leadName, W = w.whoName; return { sincap:'Lider ' + L + ' bu tur şarkıyı sincap sesiyle (1.5x hızlı) duyacak!', dans:'Lider ' + L + ' için bu tur şıklar dans edecek!', casus:W + ' bu tur liderin (' + L + ') cevabını canlı görecek!', ayna:'Ayna turu: bu tur ' + L + ' ne kazanırsa ' + W + ' alacak!', puan:W + ' +1000 puan kazandı!', joker:W + ' +2 joker kazandı!', kapak:'Bu tur kapağı sadece ' + W + ' görecek!', cift:W + ' bu tur ve sonraki tur çift puan alacak!' }[w.res] || ''; }
 function showWheel(w){
   if(!w || w.t === wheelSeenT || now() - w.t > 12000) return; wheelSeenT = w.t;
-  const el = $('wheel'), k = Math.max(0, WHEEL.findIndex(x => x[0] === w.res));
+  const el = $('wheel'), k = Math.max(0, WHEEL.findIndex(x => x[0] === w.res)), S = 360 / WHEEL.length;
   el.style.transition = 'none'; el.style.transform = 'rotate(0deg)';
-  el.style.background = 'conic-gradient(' + WHEEL.map((x, i) => x[2] + ' ' + (i * 60) + 'deg ' + ((i + 1) * 60) + 'deg').join(',') + ')';
-  el.innerHTML = WHEEL.map((x, i) => '<span style="transform:rotate(' + (i * 60 + 30 - 90) + 'deg) translate(min(8vw,40px),-50%)">' + x[1] + '</span>').join('');
+  el.style.background = 'conic-gradient(' + WHEEL.map((x, i) => x[2] + ' ' + (i * S) + 'deg ' + ((i + 1) * S) + 'deg').join(',') + ')';
+  el.innerHTML = WHEEL.map((x, i) => '<span style="transform:rotate(' + (i * S + S / 2 - 90) + 'deg) translate(min(8vw,40px),-50%)">' + x[1] + '</span>').join('');
   $('wTitle').textContent = 'Lanet çarkı ' + w.whoName + ' için dönüyor!'; $('wDesc').textContent = '';
   $('wheelOv').classList.remove('hidden');
-  requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; el.style.transform = 'rotate(' + (360 * 6 - (k * 60 + 30)) + 'deg)'; }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; el.style.transform = 'rotate(' + (360 * 6 - (k * S + S / 2)) + 'deg)'; }));
   setTimeout(() => { $('wDesc').textContent = wheelText(w); }, 4300);
   setTimeout(() => $('wheelOv').classList.add('hidden'), 8200);
 }
@@ -1349,6 +1350,7 @@ function clearEffects(keepSpy){
 }
 function applyEffects(r){
   const w = R.wheel && R.wheel.n === r.n ? R.wheel : null;
+  if(w && w.res === 'kapak') setStatus(w.who === pid ? 'Gizli kapak: bu tur kapağı sadece sen görüyorsun!' : 'Bu tur kapağı sadece ' + w.whoName + ' görüyor!', true);
   if(w && w.res === 'sincap' && w.lead === pid){ try{ yt.setPlaybackRate(1.5); }catch(e){} setStatus('Sincap modu!', true); }
   const dance = (w && w.res === 'dans' && w.lead === pid) || (r.mult > 1 && r.lead === pid);
   if(dance && r.ansMode !== 'text'){ setStatus('Lider sensin, şıkların dans ediyor!', true); danceT = setInterval(() => { const bs = [...$('opts').children], ord = shuffle(bs.map((_, i) => i)); bs.forEach((b, i) => b.style.order = ord[i]); }, 900); }
@@ -1685,9 +1687,10 @@ async function hostNext(){
   if(H.n >= H.total){ room.update({ state:'end' }); return; }
   if(!H.pool.length) H.pool = shuffle(gamesFor(H.diff));
   H.n++; H.game = H.pool.pop();
-  if(H.n === Math.floor(H.total / 2) + 1 && H.total >= 4 && H.wheelN !== H.n){ H.wheelN = H.n; // yarıda: puan tablosunun alt yarısına +1 joker
+  const half = H.n === Math.floor(H.total / 2) + 1, late = H.total >= 8 && H.n === H.total - 1; // çark: oyunun yarısında ve son 2 turdan önce
+  if((half || late) && H.total >= 4 && H.wheelN !== H.n){ H.wheelN = H.n; // yarıda ayrıca puan tablosunun alt yarısına +1 joker
     const l = ranked().filter(p => p.online);
-    if(l.length >= 2){ const u = {}; l.slice(Math.ceil(l.length / 2)).forEach(p => u['players/' + p.id + '/jb'] = (p.jb || 0) + 1);
+    if(l.length >= 2){ const u = {}; if(half) l.slice(Math.ceil(l.length / 2)).forEach(p => u['players/' + p.id + '/jb'] = (p.jb || 0) + 1);
       const who = l[l.length - 1], lead = l[0], res = WHEEL[Math.floor(Math.random() * WHEEL.length)][0];
       u['hs/wheelN'] = H.n; u.wheel = { n:H.n, who:who.id, whoName:who.name, lead:lead.id, leadName:lead.name, res, t:now() };
       if(res === 'puan') u['players/' + who.id + '/score'] = (who.score || 0) + 1000;
@@ -1785,11 +1788,13 @@ async function hostReveal(ansIn){
   const ups = {}, list = [], mult = r.mult || 1;
   const rk = ranked(), lead = rk.length > 1 && (rk[0].score || 0) - (rk[1].score || 0) > 700 ? rk[0].id : null; // ikinciyle arasında 700'den fazla fark varsa
   const wA = R.wheel && R.wheel.n === H.n && R.wheel.res === 'ayna' && R.players[R.wheel.who] ? R.wheel : null; let mirror = 0;
+  const wC = R.wheel && R.wheel.res === 'cift' && (R.wheel.n === H.n || R.wheel.n + 1 === H.n) ? R.wheel : null; // çift puan: çark turu + sonraki tur
   for(const id in R.players){
     const a = ans[id];
     const lvl = a ? (r.ansMode === 'text' ? answerLevel(a.txt, H.game, true) : (a.i === H.correct ? 1 : (H.lv || [])[a.i] || 0)) : 0, ok = lvl > 0;
     let pts = ok ? Math.round(speedPts(a.t, span) * lvl * (a.j ? 0.5 : 1) * mult) : 0;
     if(!ok && id === lead && R.players[id].online) pts = -LEAD_PEN;
+    if(wC && id === wC.who && pts > 0) pts *= 2;
     if(wA && id === wA.lead && pts > 0){ mirror = pts; pts = 0; }
     if(a && r.ansMode === 'text') list.push({ id, name:R.players[id].name, txt:a.txt, t:a.t, ok, pts, j:a.j ? 1 : 0, lvl });
     ups['players/' + id + '/score'] = (R.players[id].score || 0) + pts;
