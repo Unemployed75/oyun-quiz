@@ -1694,7 +1694,7 @@ async function issueRound(){
   H.lv = options.map(o => o === H.game ? 1 : answerLevel(o, H.game, false));
   H.correct = options.indexOf(H.game);
   H.mode = 'cover'; const coverMode = true; // artık sadece kapak modu var
-  const mult = (H.total >= 5 && H.n > H.total - 2) ? 2 : 1;
+  const mult = (H.total >= 5 && H.n > H.total - 2) ? 1.5 : 1;
   // Hızlı tur: arada bir (ilk tur ve çift puanlı turlar hariç) 5 sn dinletilir, şarkının hep ortasından
   const fast = H.n > 1 && mult === 1 && H.listen > 5 && Math.random() < 0.2;
   const am = H.ansMode === 'mix' ? (Math.random() < 0.5 ? 'text' : 'opts') : H.ansMode;
