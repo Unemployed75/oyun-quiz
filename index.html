@@ -1025,20 +1025,33 @@ function orderPool(pool){
   return [pick, ...top.filter(t => t !== pick)];
 }
 
+// Bazı oyunların Wikipedia sayfası farklı adla duruyor; doğru kapak için elle eşleştirme
+const COVER_WIKI = {"Assassin's Creed Black Flag":"Assassin's Creed IV: Black Flag","Need for Speed Most Wanted":"Need for Speed: Most Wanted (2005 video game)","Call of Duty Black Ops 2":"Call of Duty: Black Ops II","Superhot":"Superhot","PICO PARK":"Pico Park","Fahrenheit":"Fahrenheit (2005 video game)","Doom 2016":"Doom (2016 video game)","Civilization IV Baba Yetu":"Civilization IV","Prey":"Prey (2017 video game)","Prince of Persia":"Prince of Persia: The Sands of Time","Minecraft":"Minecraft","Undertale":"Undertale","Deltarune":"Deltarune","Barotrauma":"Barotrauma (video game)","Rust":"Rust (video game)"};
 async function fetchCover(game, vid){
-  const cache = LS.get('vgq-covers', {});
-  if(cache[game]) return cache[game];
+  const yt = 'https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg';
+  const cache = LS.get('vgq-covers2', {});
+  if(cache[game] != null) return cache[game] || yt;
   let url = '';
   try{
-    const base = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=640&pilicense=any&redirects=1';
-    for(const u of [base + '&titles=' + encodeURIComponent(game), base + '&generator=search&gsrlimit=1&gsrsearch=' + encodeURIComponent(game + ' video game')]){
-      const j = await (await fetch(u)).json();
-      const p = j.query && j.query.pages ? Object.values(j.query.pages)[0] : null;
-      if(p && p.thumbnail){ url = p.thumbnail.source; break; }
+    const base = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages|description&piprop=thumbnail&pithumbsize=640&pilicense=any&redirects=1';
+    const isGame = d => /game|software/i.test(d || '') && !/soundtrack|album|character|music|song|film|book|novel/i.test(d || '');
+    const nm = x => x.toLowerCase().replace(/video game|\bgame\b/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
+    const pages = async q => { const j = await (await fetch(base + q)).json(); return Object.values((j.query && j.query.pages) || {}); };
+    if(COVER_WIKI[game]){ const p = (await pages('&titles=' + encodeURIComponent(COVER_WIKI[game])))[0]; if(p && p.thumbnail) url = p.thumbnail.source; }
+    else{
+      // önce "Oyun (video game)" / "Oyun" sayfası, sadece açıklaması oyun olan sayfalar kabul
+      let ps = (await pages('&titles=' + encodeURIComponent(game + ' (video game)|' + game))).filter(p => p.thumbnail && isGame(p.description));
+      ps.sort((a, b) => (/\(video game\)/.test(b.title) ? 1 : 0) - (/\(video game\)/.test(a.title) ? 1 : 0));
+      if(!ps.length){ // arama: başlık oyunun adıyla başlamalı, yoksa alakasız sayfa gelir (Raft Wars, Gun Mayhem gibi)
+        const g = nm(game);
+        ps = (await pages('&generator=search&gsrlimit=3&gsrsearch=' + encodeURIComponent(game + ' video game'))).sort((a, b) => a.index - b.index)
+          .filter(p => p.thumbnail && isGame(p.description) && !/soundtrack|music|\(character\)/i.test(p.title) && nm(p.title).startsWith(g));
+      }
+      if(ps[0]) url = ps[0].thumbnail.source;
     }
+    cache[game] = url; LS.set('vgq-covers2', cache);
   }catch(e){}
-  if(url){ cache[game] = url; LS.set('vgq-covers', cache); }
-  return url || ('https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg');
+  return url || yt; // Wikipedia'da yoksa şarkı videosunun kendi kapağı
 }
 
 /* ===== giriş ===== */
