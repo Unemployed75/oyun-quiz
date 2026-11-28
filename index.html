@@ -1327,7 +1327,7 @@ function sendText(){
 // Joker: şıklı modda yanlış şıkların çoğunu (12 şıkta 8'ini) eler, şıksız modda harf ipucu verir; o turun puanı yarıya iner
 let jokUsedN = -1;
 // Lanet çarkı: oyunun yarısında sondaki oyuncu için döner. Dans eden şıklar: çift puanlı turlarda liderin şıkları yer değiştirir
-const WHEEL = [['sincap','Sincap modu','#e8505b'],['dans','Dans eden şıklar','#3b82d6'],['casus','Casus','#7b61ff'],['ayna','Ayna turu','#1fa376'],['puan','+1000 puan','#d98f12'],['joker','+2 joker','#c94bb5'],['kapak','Gizli kapak','#2a9d8f'],['cift','2 tur çift puan','#5b6ee1']];
+const WHEEL = [['sincap','Sincap modu','#e8505b'],['casus','Casus','#7b61ff'],['ayna','Ayna turu','#1fa376'],['puan','+1000 puan','#d98f12'],['joker','+2 joker','#c94bb5'],['kapak','Gizli kapak','#2a9d8f'],['cift','2 tur çift puan','#5b6ee1']];
 let wheelSeenT = 0, danceT = null, spyRef = null;
 function wheelText(w){ const L = w.leadName, W = w.whoName; return { sincap:'Lider ' + L + ' bu tur şarkıyı sincap sesiyle (1.5x hızlı) duyacak!', dans:'Lider ' + L + ' için bu tur şıklar dans edecek!', casus:W + ' bu tur liderin (' + L + ') cevabını canlı görecek!', ayna:'Ayna turu: bu tur ' + L + ' ne kazanırsa ' + W + ' alacak!', puan:W + ' +1000 puan kazandı!', joker:W + ' +2 joker kazandı!', kapak:'Bu tur kapağı sadece ' + W + ' görecek!', cift:W + ' bu tur ve sonraki tur çift puan alacak!' }[w.res] || ''; }
 function showWheel(w){
@@ -1352,7 +1352,7 @@ function applyEffects(r){
   const w = R.wheel && R.wheel.n === r.n ? R.wheel : null;
   if(w && w.res === 'kapak') setStatus(w.who === pid ? 'Gizli kapak: bu tur kapağı sadece sen görüyorsun!' : 'Bu tur kapağı sadece ' + w.whoName + ' görüyor!', true);
   if(w && w.res === 'sincap' && w.lead === pid){ try{ yt.setPlaybackRate(1.5); }catch(e){} setStatus('Sincap modu!', true); }
-  const dance = (w && w.res === 'dans' && w.lead === pid) || (r.mult > 1 && r.lead === pid);
+  const dance = r.dance === pid; // son 2 turda, ikinciyle farkı 1000'den fazla olan liderin şıkları dans eder
   if(dance && r.ansMode !== 'text'){ setStatus('Lider sensin, şıkların dans ediyor!', true); danceT = setInterval(() => { const bs = [...$('opts').children], ord = shuffle(bs.map((_, i) => i)); bs.forEach((b, i) => b.style.order = ord[i]); }, 900); }
   if(w && w.res === 'casus' && w.who === pid && !spyRef){
     $('spyBox').textContent = 'Casus: liderin cevabı bekleniyor...'; $('spyBox').classList.remove('hidden');
@@ -1768,7 +1768,7 @@ async function issueRound(){
   const rkL = ranked();
   // Son 2 oyuncu liderden 1500+ puan gerideyse tura ipucuyla başlar (puan yarıya inmez)
   const help = {}; if(rkL.length >= 3){ const top = rkL[0].score || 0; for(const p of rkL.slice(-2)) if(top - (p.score || 0) >= 1500) help[p.id] = 1; }
-  ups.round = { help, lead: rkL.length > 1 && (rkL[0].score || 0) > (rkL[1].score || 0) ? rkL[0].id : '', mult, fast:fast ? 1 : 0, genre:GENRE[H.game] || '', n:H.n, total:H.total, videoId:v.id, start, listen, options, startAt, deadline, mode:H.mode, cover, ansMode:am, jok:H.jokers || 0, elim, hint };
+  ups.round = { help, dance: mult > 1 && rkL.length > 1 && (rkL[0].score || 0) - (rkL[1].score || 0) > 1000 ? rkL[0].id : '', lead: rkL.length > 1 && (rkL[0].score || 0) > (rkL[1].score || 0) ? rkL[0].id : '', mult, fast:fast ? 1 : 0, genre:GENRE[H.game] || '', n:H.n, total:H.total, videoId:v.id, start, listen, options, startAt, deadline, mode:H.mode, cover, ansMode:am, jok:H.jokers || 0, elim, hint };
   ups.hs = JSON.parse(JSON.stringify({ n:H.n, game:H.game, correct:H.correct, lv:H.lv, vid:v.id, title:v.title || '', dur:v.dur || 0, wheelN:H.wheelN || 0, set:{ total:H.total, listen:H.listen, startMode:H.startMode, mode:H.mode, ansMode:H.ansMode, diff:H.diff, theme:H.theme, teams:H.teams, jokers:H.jokers } }));
   room.update(ups);
   H.timer = setInterval(hostCheck, 500);
