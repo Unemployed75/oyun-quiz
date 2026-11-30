@@ -246,6 +246,84 @@ tr.me td:first-child{color:var(--blue);font-weight:700}
   <div id="wheelOv" class="wheelov hidden"><div class="wheelbox"><div class="wtitle" id="wTitle"></div><div class="wheelwrap"><div class="wpointer"></div><div class="wheel" id="wheel"></div></div><div class="wdesc" id="wDesc"></div></div></div>
 </main>
 
+<script>
+/* ===== Dil (TR / EN): Türkçe metinleri ekranda İngilizceye çevirir ===== */
+(() => {
+const LANG = (() => { try{ const v = localStorage.getItem('vgq-lang'); if(v) return JSON.parse(v); }catch(e){} return /^tr/i.test(navigator.language || '') ? 'tr' : 'en'; })();
+window.VGQ_LANG = LANG;
+// Dil düğmesi
+const hb = document.createElement('button');
+hb.id = 'langBtn'; hb.textContent = LANG === 'tr' ? 'English' : 'Türkçe';
+hb.style.cssText = 'min-height:34px;padding:4px 12px;font-size:14px';
+hb.onclick = () => { try{ localStorage.setItem('vgq-lang', JSON.stringify(LANG === 'tr' ? 'en' : 'tr')); }catch(e){} location.reload(); };
+document.querySelector('header').appendChild(hb);
+if(LANG === 'tr') return;
+document.documentElement.lang = 'en'; document.title = 'Video Game Music Quiz';
+const GEN = {'Platform':'Platformer','Aksiyon-macera':'Action-adventure','Açık dünya aksiyon':'Open-world action','Gizlilik':'Stealth','TPS (üçüncü şahıs nişancı)':'TPS (third-person shooter)','Bulmaca':'Puzzle','Strateji':'Strategy','Kule savunma':'Tower defense','Dövüş':'Fighting','Aksiyon':'Action','Yarış':'Racing','Spor':'Sports','Ritim':'Rhythm','Simülasyon':'Simulation','Hayatta kalma':'Survival','Korku':'Horror','Hikâye odaklı macera':'Story-driven adventure','Parti':'Party','Sonsuz koşu':'Endless runner'};
+const TEAM = {'Kırmızı':'Red','Mavi':'Blue','Yeşil':'Green'};
+const POW = {'Gizli kapak':'Hidden cover','Ayna':'Mirror','Casus':'Spy'};
+const EX = {
+'OYUN MÜZİĞİ QUIZ':'GAME MUSIC QUIZ','Adın':'Your name','Oyunda görünecek isim':'Name shown in the game','Odaya katıl':'Join a room','Arkadaşının ekranındaki 4 harfli kodu yaz.':"Enter the 4-letter code from your friend's screen.",'Oda kodu':'Room code','Katıl':'Join','Oda kur':'Create room','YouTube API anahtarı':'YouTube API key','Sadece odayı kuran girer, bu tarayıcıda hatırlanır.':'Only the room creator enters it; remembered in this browser.',
+'Tur':'Rounds','Dinleme':'Listening','Başlangıç':'Start point','Ortalardan':'From the middle','Baştan':'From the start','Mod':'Mode','Kapak modu':'Cover mode','Cevap':'Answer','Şıklı (16 şık)':'Multiple choice (16)','Yazarak (şıksız)':'Typing (no choices)','Karışık (her tur rastgele)':'Mixed (random each round)',
+'Zorluk':'Difficulty','Kolay':'Easy','Normal':'Normal','Zor':'Hard','Tema':'Theme','Hepsi':'All','Retro (2000 öncesi)':'Retro (before 2000)','FPS / Nişancı':'FPS / Shooter','Aksiyon / Macera':'Action / Adventure','Strateji':'Strategy','Mobil':'Mobile','Yarış / Spor / Dövüş':'Racing / Sports / Fighting',"Türkiye'de çok oynananlar":'Popular in Turkey',
+'Takım':'Teams','Yok (herkes tek)':'None (free for all)','2 takım':'2 teams','3 takım':'3 teams','Joker':'Joker','Yok':'None','1 hak':'1 use','2 hak':'2 uses','3 hak':'3 uses',
+'Oyun listesi (':'Game list (','Oyunun üstüne tıklayarak aç / kapat. Kapalı oyunlar senin kurduğun odalarda çıkmaz.':"Click a game to turn it on/off. Turned-off games won't appear in rooms you create.",'şarkıları hazır,':'songs ready,',"şarkısı yok (oyunda YouTube'da aranır).":'no songs yet (searched on YouTube during the game).',
+'Açık olanlar':'Turned on','Kapalı olanlar':'Turned off','Şarkısı hazır olanlar':'With songs','Şarkısı olmayanlar':'Without songs','Kolay moddakiler':'In easy mode','Görünenleri aç':'Turn on visible','Görünenleri kapat':'Turn off visible','Listeye oyun ekle / çıkar (gelişmiş)':'Add / remove games (advanced)','Her satıra bir oyun.':'One game per line.','Kaydet':'Save','Varsayılana dön':'Reset to default','Oyun ara...':'Search games...',
+'Arkadaşların':'Have your friends open','adresine girip bu kodu yazsın.':'and enter this code.','Oyunu kuran kişinin başlatması bekleniyor...':'Waiting for the host to start the game...','Oyunu başlat':'Start game','Oyun ayarları (başlatmadan önce değiştirebilirsin)':'Game settings (you can change them before starting)','Müzik sesi':'Music volume','Telefonda sessiz modu kapat, sesi aç.':'On phones, turn off silent mode and turn the volume up.',
+'Ses':'Volume','Hazırlanıyor...':'Getting ready...','Sesi açmak için dokun':'Tap to enable sound','Oyunun adını yaz':"Type the game's name",'Gönder':'Send','Yanlış şarkı / değiştir':'Wrong song / change','Sonraki tura geç':'Next round','Oyunu bitir':'End game','Puan tablosu':'Scoreboard','Oyun bitti':'Game over','Aynı odada yeniden oyna':'Play again in this room','Ana sayfaya dön':'Back to home',
+'Firebase ayarı eksik':'Firebase settings missing','Bu şarkı bu cihazda açılamadı':"This song couldn't be played on this device",'Önce adını yaz.':'Enter your name first.','Kod 4 harfli olmalı.':'The code must be 4 letters.','Bu kodla bir oda yok.':'No room with this code.','YouTube API anahtarını gir.':'Enter the YouTube API key.','Listede en az 4 oyun olmalı.':'The list needs at least 4 games.',
+'Oyunu yöneten çıktı, artık sen yönetiyorsun':'The host left, you are the host now','Hazır ol...':'Get ready...','Başlıyor...':'Starting...','Dinle ve seç!':'Listen and choose!','Hızlı tur! Sadece 5 saniye':'Fast round! Only 5 seconds','Geride kaldığın için ipucuyla başladın!':"You're behind, so you start with a hint!",'Süre daralıyor, seç!':'Time is running out, choose!','Cevabın alındı':'Answer received','Cevabın alındı, bekleniyor...':'Answer received, waiting...',
+'Şarkı aranıyor...':'Searching for a song...','Lider sensin, şıkların dans ediyor!':"You're the leader, your choices are dancing!",'Sincap modu!':'Chipmunk mode!','Gizli kapak: bu tur kapağı sadece sen görüyorsun!':'Hidden cover: only you can see the cover this round!','Joker kullanıldı (bu turun puanı yarıya iner)':"Joker used (this round's points are halved)",
+'Doğru!':'Correct!','Yanlış':'Wrong','Cevap vermedin':"You didn't answer",'Kimse puan alamadı':'Nobody scored','Henüz kimse yok':'Nobody yet','Bu takımdasın':"You're on this team",'Bu takıma geç':'Join this team','Doğru say':'Mark correct','Yanlış say':'Mark wrong','Bu parça iyi bir seçim miydi?':'Was this a good song pick?','(elle düzeltildi)':'(fixed manually)','(çıktı)':'(left)','Şarkısı yok':'No songs',
+'Sincap modu':'Chipmunk mode','Ayna turu':'Mirror','Gizli kapak':'Hidden cover','Casus':'Spy','+1000 puan':'+1000 points','+2 joker':'+2 jokers','2 tur çift puan':'2× points, 2 rounds'
+};
+const RX = [
+[/^Tur (\d+)\/(\d+)/, 'Round $1/$2'], [/ · ([\d.]+)x puan/, ' · $1x points'], [/ · Hızlı tur/, ' · Fast round'],
+[/^(\d+) sn$/, '$1 s'], [/^(\d+) oyun$/, '$1 games'], [/^(\d+) açık \/ (\d+) oyun$/, '$1 on / $2 games'], [/^(\d+) şarkı hazır$/, '$1 songs ready'],
+[/^Tür: (.+)$/, (m, g) => 'Genre: ' + (GEN[g] || g)],
+[/^Seri doğru! \(%80\)/, 'Series correct! (80%)'], [/^Franchise doğru! \(%60\)/, 'Franchise correct! (60%)'], [/^Doğru!/, 'Correct!'],
+[/ \+(\d+) puan$/, ' +$1 points'], [/^Ayna turu: \+(\d+) puan$/, 'Mirror: +$1 points'], [/^Doğru ama ayna turu: puanın (.+) oyuncusuna gitti$/, 'Correct, but mirror round: your points went to $1'],
+[/^Cevap vermedin, lider cezası: (-?\d+) puan$/, "You didn't answer, leader penalty: $1 points"], [/^Lider cezası: (-?\d+) puan$/, 'Leader penalty: $1 points'],
+[/^\(seri\) /, '(series) '],
+[/^Lanet çarkı (.+) için dönüyor!$/, 'Wheel of Curses spinning for $1!'],
+[/^Lider (.+) bu tur şarkıyı sincap sesiyle \(1\.5x hızlı\) duyacak!$/, "Leader $1 will hear this round's song in chipmunk mode (1.5x speed)!"],
+[/^(.+) "Casus" gücünü kazandı!.*$/, '$1 won the "Spy" power! They can use it in any round to see the leader\'s answer live.'],
+[/^(.+) "Ayna" gücünü kazandı!.*$/, '$1 won the "Mirror" power! When used, the leader\'s points that round go to them.'],
+[/^(.+) "Gizli kapak" gücünü kazandı!.*$/, '$1 won the "Hidden cover" power! When used, only they can see the cover.'],
+[/^(.+) \+1000 puan kazandı!$/, '$1 won +1000 points!'], [/^(.+) \+2 joker kazandı!$/, '$1 won +2 jokers!'], [/^(.+) bu tur ve sonraki tur çift puan alacak!$/, '$1 gets double points this round and the next!'],
+[/^(.+) gizli kapak kullandı, kapağı sadece o görüyor!$/, '$1 used Hidden cover, only they can see the cover!'],
+[/^Ayna: bu tur (.+) ne kazanırsa (.+) alacak!$/, 'Mirror: whatever $1 earns this round goes to $2!'],
+[/^(.+) casus kullandı, liderin \((.+)\) cevabını görecek!$/, "$1 used Spy and will see the leader's ($2) answer!"],
+[/^Casus: (.+) adlı oyuncunun cevabı bekleniyor\.\.\.$/, "Spy: waiting for $1's answer..."], [/^Casus: (.+) "(.*)" yazdı$/, 'Spy: $1 typed "$2"'], [/^Casus: (.+) "(.*)" şıkkını seçti$/, 'Spy: $1 chose "$2"'],
+[/^Gücünü bu tur kullan: (.+)$/, (m, p) => 'Use your power this round: ' + (POW[p] || p)],
+[/^Joker kullan: harf ipucu \((\d+) hak kaldı\)$/, 'Use joker: letter hint ($1 left)'], [/^Joker kullan: (\d+) yanlış şıkkı ele \((\d+) hak kaldı\)$/, 'Use joker: remove $1 wrong choices ($2 left)'],
+[/^Cevabın alındı: (.+)$/, 'Answer received: $1'],
+[/^(Kırmızı|Mavi|Yeşil) takımı kazandı!$/, (m, t) => TEAM[t] + ' team wins!'], [/^(Kırmızı|Mavi|Yeşil) takımı$/, (m, t) => TEAM[t] + ' team'], [/^(Kırmızı|Mavi|Yeşil): (\d+)$/, (m, t, n) => TEAM[t] + ': ' + n],
+[/^Berabere: (.+)$/, 'Tie: $1'], [/^(.+) kazandı!$/, '$1 wins!'],
+[/^Bağlantı hatası: (.*)$/, 'Connection error: $1'], [/^Oda kurulamadı: (.*)$/, "Couldn't create room: $1"], [/^YouTube hatası: (.*)$/, 'YouTube error: $1'],
+[/^Günlük YouTube arama hakkı doldu.*$/, 'Daily YouTube search limit reached. Games played before still work.']
+];
+function tr(s){
+  const t = s.trim(); if(!t || !/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(t)) return null;
+  let out = EX[t];
+  if(out == null){ let x = t, hit = false; for(const [re, rep] of RX){ if(re.test(x)){ x = x.replace(re, rep); hit = true; } } if(hit) out = x; }
+  return out == null || out === t ? null : s.replace(t, out);
+}
+const SKIP = { SCRIPT:1, STYLE:1, TEXTAREA:1 };
+function walk(root){
+  if(root.nodeType === 3){ const p = root.parentNode; if(p && !SKIP[p.nodeName]){ const r = tr(root.nodeValue); if(r != null) root.nodeValue = r; } return; }
+  if(root.nodeType !== 1 || SKIP[root.nodeName]) return;
+  for(const a of ['placeholder','title','aria-label']) if(root.hasAttribute && root.hasAttribute(a)){ const r = tr(root.getAttribute(a)); if(r != null) root.setAttribute(a, r); }
+  for(const c of root.childNodes) walk(c);
+}
+walk(document.body);
+new MutationObserver(ms => { for(const m of ms){
+  if(m.type === 'characterData') walk(m.target);
+  else if(m.type === 'attributes') walk(m.target);
+  else for(const n of m.addedNodes) walk(n);
+} }).observe(document.body, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['placeholder','title','aria-label'] });
+})();
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
